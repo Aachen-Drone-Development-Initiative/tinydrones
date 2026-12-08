@@ -52,6 +52,10 @@ void sensors_task(void *param) {
   TickType_t xLastWakeTime = xTaskGetTickCount();
   static float pitch_deg = 0;
   static float roll_deg = 0;
+  static float pitch_vel_degpersec = 0;
+  static float roll_vel_degpersec = 0;
+  static float last_accel_pitch_deg = 0;
+  static float last_accel_roll_deg = 0;
 
   while (1) {
     // Wait for the next cycle.
@@ -60,25 +64,43 @@ void sensors_task(void *param) {
 
     float accel_roll_deg = atan((mpu_data.acc_x+mpu_data.acc_y)/sqrt(2) / mpu_data.acc_z) * 180 / M_PI;
     float accel_pitch_deg = atan((-mpu_data.acc_y+mpu_data.acc_x)/sqrt(2) / mpu_data.acc_z) * 180 / M_PI;
-    ESP_LOGI(pcTaskGetName(NULL), "accel roll %f", accel_roll_deg);
-    ESP_LOGI(pcTaskGetName(NULL), "accel pitch %f", accel_pitch_deg);
+    // float accel_roll_vel_degpersec = (accel_roll_deg - last_accel_roll_deg)*FREQUENCY_IN_HZ;
+    // float accel_pitch_vel_degpersec = (accel_pitch_deg - last_accel_pitch_deg)*FREQUENCY_IN_HZ;
+    last_accel_roll_deg = accel_roll_deg;
+    last_accel_pitch_deg = accel_pitch_deg;
+    // ESP_LOGI(pcTaskGetName(NULL), "accel roll %f", accel_roll_deg);
+    // ESP_LOGI(pcTaskGetName(NULL), "accel pitch %f", accel_pitch_deg);
+    // ESP_LOGI(pcTaskGetName(NULL), "accel roll vel %f", accel_roll_vel_degpersec);
+    // ESP_LOGI(pcTaskGetName(NULL), "accel pitch vel %f", accel_pitch_vel_degpersec);
+
+    float gyro_pitch_vel_degpersec = (-mpu_data.omega_x+mpu_data.omega_y) / FREQUENCY_IN_HZ * 180 / M_PI;
+    float gyro_roll_vel_degpersec = -(mpu_data.omega_x+mpu_data.omega_y) / FREQUENCY_IN_HZ * 180 / M_PI;
+    // float gyro_pitch_deg =
+    //     pitch_deg - gyro_pitch_vel_degpersec / FREQUENCY_IN_HZ;
+    // float gyro_roll_deg =
+    //     roll_deg - gyro_roll_vel_degpersec / FREQUENCY_IN_HZ;
+    float gyro_pitch_deg =
+        pitch_deg + gyro_pitch_vel_degpersec / FREQUENCY_IN_HZ;
+    float gyro_roll_deg =
+        roll_deg + gyro_roll_vel_degpersec / FREQUENCY_IN_HZ;
+
+    // ESP_LOGI(pcTaskGetName(NULL), "gyro roll %f", gyro_roll_deg);
+    // ESP_LOGI(pcTaskGetName(NULL), "gyro pitch %f", gyro_pitch_deg);
+    //     ESP_LOGI(pcTaskGetName(NULL), "gyro roll vel %f", gyro_roll_vel_degpersec);
+    //     ESP_LOGI(pcTaskGetName(NULL), "gyro pitch vel %f", gyro_pitch_vel_degpersec);
 
     float ratio = 0.99;
-    float gyro_pitch_deg =
-        pitch_deg - (mpu_data.omega_x+mpu_data.omega_y) / FREQUENCY_IN_HZ * 180 / M_PI;
-    float gyro_roll_deg =
-        roll_deg - (mpu_data.omega_x-mpu_data.omega_y) / FREQUENCY_IN_HZ * 180 / M_PI;
-
-    ESP_LOGI(pcTaskGetName(NULL), "gyro roll %f", gyro_roll_deg);
-    ESP_LOGI(pcTaskGetName(NULL), "gyro pitch %f", gyro_pitch_deg);
-
     pitch_deg = ratio * gyro_pitch_deg + (1 - ratio) * accel_pitch_deg;
     roll_deg = ratio * gyro_roll_deg + (1 - ratio) * accel_roll_deg;
+    // pitch_vel_degpersec = ratio * gyro_pitch_vel_degpersec + (1 - ratio) * accel_pitch_vel_degpersec;
+    // roll_vel_degpersec = ratio * gyro_roll_vel_degpersec + (1 - ratio) * accel_roll_vel_degpersec;
+    pitch_vel_degpersec = gyro_pitch_vel_degpersec;
+    roll_vel_degpersec = gyro_roll_vel_degpersec;
 
-    ESP_LOGI(pcTaskGetName(NULL), "roll %f", roll_deg);
-    ESP_LOGI(pcTaskGetName(NULL), "pitch %f", pitch_deg);
+    // ESP_LOGI(pcTaskGetName(NULL), "roll vel %f", pitch_vel_degpersec);
+    // ESP_LOGI(pcTaskGetName(NULL), "pitch vel %f", roll_vel_degpersec);
 
-    attitude attitude = {roll_deg, pitch_deg};
+    attitude attitude = {roll_deg, pitch_deg, roll_vel_degpersec, pitch_vel_degpersec};
     BaseType_t xReturn = xQueueOverwrite(current_attitude_queue, &attitude);
     if (xReturn != pdPASS) {
         ESP_LOGE(pcTaskGetName(NULL), "Failed to overwrite attitude queue");

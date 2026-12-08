@@ -14,4 +14,6 @@ void sensors_task(void *tinydrone_task_handle);
 typedef struct {
   float roll_deg;
   float pitch_deg;
+  float roll_vel_degpersec;
+  float pitch_vel_degpersec;
 } attitude;

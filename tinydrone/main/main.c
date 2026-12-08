@@ -126,7 +126,7 @@ static void tinydrone_task(void*)
                                                 (void *)&attitude, ticks_to_wait);
 
             ESP_LOGI("tinydrone_task", "gyro roll %f", attitude.roll_deg);
-            // ESP_LOGI("tinydrone_task", "gyro pitch %f", attitude.pitch_deg);
+            ESP_LOGI("tinydrone_task", "gyro pitch %f", attitude.pitch_deg);
         } else {
             ESP_LOGE("tinydrone_task", "Attitude queue not initialized");
         }
