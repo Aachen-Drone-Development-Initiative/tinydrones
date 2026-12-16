@@ -573,6 +573,8 @@ static void handle_espnow_packet_acknowledge(ESPNow_Send_Event* e_send_event)
         return;
     }
 
+    s_drone_infos[drone_idx].responding = true;
+
     uint8_t response_to_master = RESPONSE_FAIL;
 
     switch (epkt->header.type) {
